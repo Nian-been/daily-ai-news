@@ -1,0 +1,99 @@
+name: Daily AI News (Shadow)
+
+# 阶段 1 影子测试（严格 fixture-only 版）：
+# - 触发只有 pull_request 与 workflow_dispatch，不含 schedule；
+#   schedule 只在默认分支运行，正式定时发布本阶段不创建。
+# - 注意：workflow_dispatch 只有在工作流文件进入默认分支后才能从
+#   GitHub 界面/API 正常触发；影子期文件只在迁移分支上，因此实际
+#   触发靠 pull_request。不要为此提前把工作流合并进 main。
+# - 不使用 pull_request_target，不增加写入权限。
+# - 本阶段完全没有 live 步骤、不注入任何 Secrets，
+#   PR 与手动触发都只能运行 fixture 测试数据，
+#   不调用 DeepSeek、Tavily 或任何真实 API。
+# - 权限只有 contents: read；产物只上传 Actions Artifacts，
+#   绝不提交、不修改正式新闻文件与 README。
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "影子生成日期 YYYY-MM-DD（留空为北京时间今天）"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-ai-news-shadow
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # TODO（正式切换前）：将第三方 action 固定到完整 commit SHA。
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行单元测试
+        run: python3 -m unittest discover -s tests -v
+
+      # 预算账本机制测试：用 Actions cache 保存跨运行累计值。
+      # cache 条目不可变，故恢复时用 restore-keys 前缀匹配，
+      # 保存时用带 run_id 的新 key；账本文件本身不进仓库。
+      # 注意：cache 可能被 GitHub 清理，账本不是可靠的真实费用
+      # 硬上限；fixture 模式费用为 0，这里只验证账本读写机制。
+      # 真实 API 阶段前必须另行完善持久化记录与服务商消费告警，
+      # 且账本无法读取时停止调用（代码层已实现 fail-closed）。
+      - name: 恢复预算账本
+        uses: actions/cache/restore@v4
+        with:
+          path: .budget/ledger.json
+          key: budget-ledger-${{ github.run_id }}
+          restore-keys: |
+            budget-ledger-
+
+      - name: 影子生成预览（fixture 模式）
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$INPUT_DATE" ]; then
+            case "$INPUT_DATE" in
+              [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+              *) echo "日期格式无效，应为 YYYY-MM-DD: $INPUT_DATE" >&2; exit 1 ;;
+            esac
+            python3 scripts/news_pipeline.py --date "$INPUT_DATE" \
+              --fixture-dir tests/fixtures \
+              --output-dir preview \
+              --ledger .budget/ledger.json
+          else
+            python3 scripts/news_pipeline.py \
+              --fixture-dir tests/fixtures \
+              --output-dir preview \
+              --ledger .budget/ledger.json
+          fi
+
+      - name: 保存预算账本
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .budget/ledger.json
+          key: budget-ledger-${{ github.run_id }}
+
+      - name: 上传影子产物（预览 + 报告）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-preview-${{ github.run_id }}
+          path: |
+            preview/morning.preview.md
+            preview/report.json
+          if-no-files-found: warn
+          retention-days: 14
