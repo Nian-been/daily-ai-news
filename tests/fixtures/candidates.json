@@ -1,1 +1,65 @@
-[{"content":"测试数据：示例实验室宣布发布新一代推理模型，称其在多项基准上取得提升，并将通过 API 向开发者开放。","published_date":"2026-12-12","source_name":"Example Tech","title":"示例实验室发布新一代推理模型（测试数据）","url":"https://example.com/news/model-release"},{"content":"测试数据：示例公司宣布完成新一轮融资，资金将用于扩建数据中心与招聘研究人员。","published_date":"2026-12-12","source_name":"Example Finance","title":"示例公司完成新一轮融资扩建算力（测试数据）","url":"https://example.com/news/funding"},{"content":"测试数据：监管机构发布生成式 AI 透明度指引，要求服务提供方披露模型能力与局限。","published_date":"2026-12-11","source_name":"Example Policy","title":"监管机构发布生成式 AI 透明度指引（测试数据）","url":"https://example.com/news/policy"},{"content":"测试数据：与第一条同链接带追踪参数，应被去重。","published_date":"2026-12-12","source_name":"Example Tech","title":"重复标题示例（测试数据）","url":"https://example.com/news/model-release?utm_source=test"},{"content":"测试数据：开源社区发布多模态数据集，包含图文对齐样本并附评测脚本。","published_date":"2026-12-11","source_name":"Example Research","title":"开源社区发布多模态数据集（测试数据）","url":"https://example.com/news/dataset"},{"content":"测试数据：芯片厂商公布下一代加速卡路线图，强调能效比与集群互联。","published_date":"2026-12-12","source_name":"Example Hardware","title":"芯片厂商公布下一代加速卡路线图（测试数据）","url":"https://example.com/news/chip"}]
+[
+  {
+    "content": "测试数据：示例实验室宣布发布新一代推理模型，称其在多项基准上取得提升，并将通过 API 向开发者开放。",
+    "published_date": "2026-12-12",
+    "source_name": "Example Tech",
+    "title": "示例实验室发布新一代推理模型（测试数据）",
+    "url": "https://example.com/news/model-release"
+  },
+  {
+    "content": "测试数据：示例公司宣布完成新一轮融资，资金将用于扩建数据中心与招聘研究人员。",
+    "published_date": "2026-12-12",
+    "source_name": "Example Finance",
+    "title": "示例公司完成新一轮融资扩建算力（测试数据）",
+    "url": "https://example.com/news/funding"
+  },
+  {
+    "content": "测试数据：监管机构发布生成式 AI 透明度指引，要求服务提供方披露模型能力与局限。",
+    "published_date": "2026-12-11",
+    "source_name": "Example Policy",
+    "title": "监管机构发布生成式 AI 透明度指引（测试数据）",
+    "url": "https://example.com/news/policy"
+  },
+  {
+    "content": "测试数据：与第一条同链接带追踪参数，应被去重。",
+    "published_date": "2026-12-12",
+    "source_name": "Example Tech",
+    "title": "重复标题示例（测试数据）",
+    "url": "https://example.com/news/model-release?utm_source=test"
+  },
+  {
+    "content": "测试数据：开源社区发布多模态数据集，包含图文对齐样本并附评测脚本。",
+    "published_date": "2026-12-11",
+    "source_name": "Example Research",
+    "title": "开源社区发布多模态数据集（测试数据）",
+    "url": "https://example.com/news/dataset"
+  },
+  {
+    "content": "测试数据：芯片厂商公布下一代加速卡路线图，强调能效比与集群互联。",
+    "published_date": "2026-12-12",
+    "source_name": "Example Hardware",
+    "title": "芯片厂商公布下一代加速卡路线图（测试数据）",
+    "url": "https://example.com/news/chip"
+  },
+  {
+    "title": "云厂商推出智能体开发平台（测试数据）",
+    "url": "https://example.com/news/agent-platform",
+    "source_name": "Example Cloud",
+    "published_date": "2026-12-11",
+    "content": "测试数据：云厂商推出智能体开发平台，提供工具调用、评测与部署能力，面向企业开发者开放试用。"
+  },
+  {
+    "title": "研究团队公布高效推理新方法（测试数据）",
+    "url": "https://example.com/news/efficient-inference",
+    "source_name": "Example Research",
+    "published_date": "2026-12-11",
+    "content": "测试数据：研究团队公布高效推理方法，在保持精度的同时降低显存占用，并公开了复现代码。"
+  },
+  {
+    "title": "医疗机构试点 AI 辅助诊断系统（测试数据）",
+    "url": "https://example.com/news/medical-ai",
+    "source_name": "Example Health",
+    "published_date": "2026-12-10",
+    "content": "测试数据：医疗机构开始试点 AI 辅助诊断系统，强调医生复核与数据隐私保护。"
+  }
+]

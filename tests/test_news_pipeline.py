@@ -126,11 +126,11 @@ class TestDedupeAndValidation(unittest.TestCase):
         candidates = load_fixture("candidates.json")
         history = {"titles": set(), "urls": set()}
         deduped = np.dedupe_candidates(candidates, history)
-        # 6 条中 1 条同链接带 utm 参数，应去重为 5
-        self.assertEqual(len(deduped), 5)
+        # 9 条中 1 条同链接带 utm 参数，应去重为 8
+        self.assertEqual(len(deduped), 8)  # 9 条候选 - 1 条重复链接
         history["urls"].add(np.normalize_url(candidates[0]["url"]))
         self.assertEqual(
-            len(np.dedupe_candidates(candidates, history)), 4)
+            len(np.dedupe_candidates(candidates, history)), 7)  # 再排除 1 条历史链接
 
     def test_validate_ok(self):
         items = np.validate_model_items(
@@ -230,6 +230,68 @@ class TestShadowRun(unittest.TestCase):
         self.assertEqual(
             np.retry_call(flaky, sleep=lambda s: None), "ok")
         self.assertEqual(len(attempts), 3)
+
+
+class TestFixtureCounts(unittest.TestCase):
+    def _run_fixture(self, day):
+        candidates = load_fixture("candidates.json")
+        deduped = np.dedupe_candidates(
+            candidates, {"titles": set(), "urls": set()})
+        mock = np.fixture_model_response(
+            deduped, np.item_count_for_date(day))
+        with tempfile.TemporaryDirectory() as tmp:
+            result = np.run_shadow(
+                day, Path(tmp), Path(tmp) / "preview", candidates,
+                model_fn=lambda messages: mock,
+                history={"titles": set(), "urls": set()},
+                ignore_skip_day=True)
+            preview = (Path(tmp) / "preview" / "morning.preview.md").read_text("utf-8")
+            report = json.loads(
+                (Path(tmp) / "preview" / "report.json").read_text("utf-8"))
+        return result, preview, report
+
+    def test_fixture_candidates_at_least_six_effective(self):
+        deduped = np.dedupe_candidates(
+            load_fixture("candidates.json"), {"titles": set(), "urls": set()})
+        self.assertGreaterEqual(len(deduped), 6)
+
+    def test_required_counts_1_to_6(self):
+        # 找种子条数分别为 1..6 的日期，逐一验证 fixture 精确产出
+        found = {}
+        day = dt.date(2026, 1, 1)
+        while len(found) < 6:
+            found.setdefault(np.item_count_for_date(day), day)
+            day += dt.timedelta(days=1)
+        for count in range(1, 7):
+            result, preview, report = self._run_fixture(found[count])
+            self.assertEqual(report["required_count"], count)
+            self.assertEqual(report["items"], count)
+            self.assertEqual(preview.count("\n## "), count)
+            np.parse_morning(preview)
+
+    def test_repro_2026_12_11_four_items(self):
+        day = dt.date(2026, 12, 11)
+        self.assertEqual(np.item_count_for_date(day), 4)
+        result, preview, report = self._run_fixture(day)
+        self.assertEqual(report["items"], 4)
+        self.assertEqual(preview.count("\n## "), 4)
+
+    def test_missing_dates_last_7_days_fixture(self):
+        today = dt.date(2026, 12, 11)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 只放今天的文件，其余非跳过日都应被识别为缺失
+            today_file = root / np.morning_relpath(today)
+            today_file.parent.mkdir(parents=True)
+            today_file.write_text("x", encoding="utf-8")
+            missing = np.missing_dates(root, today)
+            self.assertNotIn(today, missing)
+            self.assertTrue(missing)
+            for day in missing:
+                self.assertFalse(np.is_skip_day(day))
+                result, preview, report = self._run_fixture(day)
+                self.assertEqual(
+                    report["items"], np.item_count_for_date(day))
 
 
 class TestLiveBudgetGate(unittest.TestCase):

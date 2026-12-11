@@ -72,3 +72,8 @@ GitHub Actions 的 `schedule` 触发只在默认分支（main）上运行。阶�
 ## 14 天对比的日期对齐
 
 对比期以 Muse 版的有效运行日期为基准：Muse 跳过日不计入对比样本；Actions 影子在 Muse 有效日期上运行，若该日恰为 Actions 规则跳过日，用 `--ignore-skip-day` 强制生成预览以便同日对比，并在对比表注明。正式切换后才启用 Actions 自身的跳过日规则，并传 `--not-before <切换日>` 避免误补。
+
+## 已知警告记录
+
+- Node.js 20 弃用警告（checkout@v4 / setup-python@v5 / cache@v4 / upload-artifact@v4 运行时）：暂记录，正式切换前与 action SHA 固定一并统一处理，不为此单独升级无关依赖。
+- 2026-12-11 首次 PR fixture 运行失败复盘：当天 required_count=4 而旧 fixture 固定输出 3 条，数量校验正确拦截。修复为 fixture 按 required_count 动态生成、候选扩充至 9 条（去重后 8 条有效）；同次 cache 保存异常是因为生成在记账前失败、`.budget/ledger.json` 不存在，工作流已改为账本文件存在时才保存。

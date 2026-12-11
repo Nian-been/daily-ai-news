@@ -544,6 +544,28 @@ def load_config() -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def fixture_model_response(candidates: list[dict], count: int) -> str:
+    """按 required_count 从候选生成准确数量的 fixture 模拟模型输出。
+
+    只用于 fixture 模式；产出仍走与正式模式相同的数量校验、去重与
+    文件格式验证。候选不足时明确抛错，不降低校验标准。
+    """
+    if len(candidates) < count:
+        raise PipelineError(
+            f"fixture 候选不足: {len(candidates)} < 需要 {count} 条")
+    items = []
+    for cand in candidates[:count]:
+        title = cand["title"].replace("（测试数据）", "").strip()
+        items.append({
+            "title": title,
+            "summary": (f"{title}，相关细节已在测试候选原文中给出。"
+                        "该条为 fixture 模拟摘要，用于验证数量、去重与格式校验。"),
+            "source_name": cand["source_name"],
+            "source_url": cand["url"],
+        })
+    return json.dumps({"items": items}, ensure_ascii=False)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="每日 AI 新闻影子流水线")
     parser.add_argument("--date", default=None, help="YYYY-MM-DD，默认北京时间今天")
@@ -576,7 +598,9 @@ def main(argv: list[str] | None = None) -> int:
         fixture = Path(args.fixture_dir)
         candidates = json.loads(
             (fixture / "candidates.json").read_text(encoding="utf-8"))
-        mock = (fixture / "model_response.json").read_text(encoding="utf-8")
+        deduped_fixture = dedupe_candidates(candidates, history)
+        mock = fixture_model_response(
+            deduped_fixture, item_count_for_date(day))
         model_fn = lambda messages: mock  # noqa: E731 - fixture 模式
     else:
         tavily_key = os.environ.get("TAVILY_API_KEY", "")
